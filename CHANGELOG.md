@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 4.2.6 (2026-12-24)
+- Chore: Upgrade target SDK and compile SDK to 37 (Android 17)
+- Chore: Upgrade Android Gradle Plugin to 9.3.1 and Gradle to 9.5.0
+
 ## 4.2.5 (2026-10-14)
 - Security: Harden 3DS WebView result handling and restrict the result broadcast to the host app
 

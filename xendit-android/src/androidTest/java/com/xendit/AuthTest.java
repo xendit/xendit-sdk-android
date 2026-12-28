@@ -29,11 +29,9 @@ import com.xendit.network.errors.ConnectionError;
 import com.xendit.network.errors.NetworkError;
 import com.xendit.utils.StoreCVNCallback;
 import java.io.UnsupportedEncodingException;
-import java.util.concurrent.TimeUnit;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import org.awaitility.Awaitility;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -51,13 +49,18 @@ public class AuthTest {
     static final String PUBLISHABLE_KEY = "xnd_public_development_O4uGfOR3gbOunJU4frcaHmLCYNLy8oQuknDm+R1r9G3S/b2lBQR+gQ==";
 
 
-    public static Xendit createXendit(
+    @Rule
+    public final RateLimitRetryRule retryRule = new RateLimitRetryRule();
+
+    public Xendit createXendit(
         InterceptorTestWithURLCallback intercept
     ) {
+        retryRule.reset();
         Context appContext = InstrumentationRegistry.getInstrumentation().getContext();
         return new XenditImpl(appContext, PUBLISHABLE_KEY,
             new Interceptor<BaseRequest<?>>() {
                 @Override public void intercept(BaseRequest<?> interceptedMessage) {
+                    retryRule.beforeRequest();
                     // convert utf-8 bytes to string
                     String jsonBody = "";
                     try {
@@ -78,22 +81,23 @@ public class AuthTest {
                 }
             }, new Interceptor<Object>() {
             @Override public void intercept(Object interceptedMessage) {
-                intercept.interceptResponse(interceptedMessage);
+                retryRule.runInCallback(() -> intercept.interceptResponse(interceptedMessage));
             }
 
             @Override public void handleError(VolleyError error) {
-                System.out.println("Error " + error.getMessage() + " " + error.getCause());
-                NetworkError netError;
-                if (error instanceof TimeoutError || error instanceof NoConnectionError) {
-                    netError = new ConnectionError(error);
-                } else if (error instanceof AuthFailureError) {
-                    netError = new AuthorisationError(error);
-                } else {
-                    netError = new NetworkError(error);
-                }
-                XenditError err = new XenditError(netError);
-                intercept.interceptResponseFailed(err.getErrorMessage());
-
+                retryRule.handleError(error, () -> {
+                    System.out.println("Error " + error.getMessage() + " " + error.getCause());
+                    NetworkError netError;
+                    if (error instanceof TimeoutError || error instanceof NoConnectionError) {
+                        netError = new ConnectionError(error);
+                    } else if (error instanceof AuthFailureError) {
+                        netError = new AuthorisationError(error);
+                    } else {
+                        netError = new NetworkError(error);
+                    }
+                    XenditError err = new XenditError(netError);
+                    intercept.interceptResponseFailed(err.getErrorMessage());
+                });
             }
         });
     }
@@ -151,7 +155,7 @@ public class AuthTest {
             });
         x.createSingleUseToken(card, 10000, false, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
 
         return authToken[0];
     }
@@ -214,7 +218,7 @@ public class AuthTest {
             });
         x.createMultipleUseToken(card, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
 
         return result[0];
     }
@@ -267,7 +271,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, 10000, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED SINGLE USE token with CVN
@@ -318,7 +322,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED SINGLE USE token with currency
@@ -370,7 +374,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED SINGLE USE token with unsupported currency
@@ -421,7 +425,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "GBP", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     //Create authentication using a CREATED SINGLE USE token with invalid currency
@@ -472,7 +476,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "200", "ZZZ", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED MULTIPLE USE token
@@ -523,7 +527,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, 10000, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED MULTIPLE USE token with CVN
@@ -575,7 +579,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED MULTIPLE USE token with currency
@@ -628,7 +632,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED MULTIPLE USE token with unsupported currency
@@ -680,7 +684,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "GBP", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED MULTIPLE USE token with invalid currency
@@ -732,7 +736,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "ZZZ", "123", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create authentication using a CREATED MULTIPLE USE token with complete set of cardData object
@@ -794,7 +798,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", cardHolderData, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // "Create authentication using a CREATED MULTIPLE USE token with only one set of cardData object
@@ -855,7 +859,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", cardHolderData, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // "Create authentication using a CREATED MULTIPLE USE token with only one set of cardData object
@@ -916,7 +920,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", cardHolderData, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // "Create authentication using a CREATED MULTIPLE USE token with only one set of cardData object
@@ -980,7 +984,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", cardHolderData, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     //"Create authentication using a CREATED MULTIPLE USE token with complete set of cardData object
@@ -1042,7 +1046,7 @@ public class AuthTest {
 
         x.createAuthentication(authToken, "10000", "IDR", "123", cardHolderData, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Store CVN using a CREATED MULTIPLE USE token with card CVN
@@ -1092,6 +1096,6 @@ public class AuthTest {
 
         x.storeCVN(authToken, "123", new BillingDetails(), new Customer(), "", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 }

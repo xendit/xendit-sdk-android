@@ -5,7 +5,7 @@ apply plugin: 'jacoco'
 apply from: "$project.rootDir/jacoco.gradle"
 
 group 'com.xendit'
-version '4.2.5'
+version '4.2.6'
 
 ext {
     bintrayOrg = 'xendit'
@@ -34,12 +34,12 @@ ext {
 
 android {
     namespace 'com.xendit'
-    compileSdk 34
+    compileSdk 37
     defaultConfig {
         minSdkVersion 21
-        targetSdkVersion 34
+        targetSdk 37
         versionCode 1
-        versionName '4.2.5'
+        versionName '4.2.6'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     buildTypes {
@@ -52,7 +52,7 @@ android {
         debug {
             minifyEnabled false
             enableUnitTestCoverage true
-            testCoverageEnabled true
+            enableAndroidTestCoverage true
             consumerProguardFiles 'proguard-rules.pro'
             buildConfigField('long', 'VERSION_CODE', "${defaultConfig.versionCode}")
             buildConfigField('String','VERSION_NAME', "\"${defaultConfig.versionName}\"")
@@ -67,7 +67,6 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    buildToolsVersion '34.0.0'
 }
 
 dependencies {
@@ -126,7 +125,7 @@ if (project.hasProperty("android")) { // Android libraries
 
     task javadoc(type: Javadoc) {
         source = android.sourceSets.main.java.srcDirs
-        classpath += project.files(android.getBootClasspath().join(File.pathSeparator))
+        classpath += project.files(androidComponents.sdkComponents.bootClasspath)
     }
 } else { // Java libraries
     task sourcesJar(type: Jar, dependsOn: classes) {
@@ -199,7 +198,7 @@ publishing {
         }
 
         Production(MavenPublication) {
-            artifact("$buildDir/outputs/aar/xendit-android-release.aar") // replace with your library name
+            artifact("${layout.buildDirectory.get().asFile}/outputs/aar/xendit-android-release.aar") // replace with your library name
             groupId this.group
             artifactId 'xendit-android' // replace with your library artifact id
             version this.version

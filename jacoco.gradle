@@ -2,11 +2,11 @@ apply plugin: 'jacoco'
 
 task jacocoReport(type: JacocoReport, dependsOn: 'testDebugUnitTest') {
   reports {
-    csv { enabled false } // change if needed
-    xml { enabled true } // change if needed
+    csv { required = false } // change if needed
+    xml { required = true } // change if needed
     html {
-      enabled true
-      destination file("${buildDir}/coverage-report")
+      required = true
+      outputLocation = layout.buildDirectory.dir("coverage-report")
     }
   }
 
@@ -14,13 +14,13 @@ task jacocoReport(type: JacocoReport, dependsOn: 'testDebugUnitTest') {
   final fileFilter = ['**/R.class', '**/R$*.class', '**/BuildConfig.*', '**/Manifest*.*', 'android/**/*.*']
 
   // Include this if you use Kotlin
-  final kotlinTree = fileTree(dir: "${project.buildDir}/tmp/kotlin-classes/debug", excludes: fileFilter)
-  final javacTree = fileTree(dir: "${project.buildDir}/intermediates/javac/debug", excludes: fileFilter)
+  final kotlinTree = fileTree(dir: "${project.layout.buildDirectory.get().asFile}/tmp/kotlin-classes/debug", excludes: fileFilter)
+  final javacTree = fileTree(dir: "${project.layout.buildDirectory.get().asFile}/intermediates/javac/debug", excludes: fileFilter)
   final mainSrc = "${project.projectDir}/src/main/java"
 
   sourceDirectories.setFrom files([mainSrc])
   classDirectories.setFrom files([kotlinTree, javacTree])
-  executionData.setFrom fileTree(dir: project.buildDir, includes: [
+  executionData.setFrom fileTree(dir: project.layout.buildDirectory.get().asFile, includes: [
       'jacoco/testDebugUnitTest.exec', 'outputs/code-coverage/connected/*coverage.ec'
   ])
 }

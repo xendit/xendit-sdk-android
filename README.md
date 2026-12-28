@@ -41,24 +41,24 @@ Maven:
 <dependency>
   <groupId>com.xendit</groupId>
   <artifactId>xendit-android</artifactId>
-  <version>4.2.5</version>
+  <version>4.2.6</version>
   <type>pom</type>
 </dependency>
 ```
 
 Gradle:
 ```
-compile 'com.xendit:xendit-android:4.2.5'
+compile 'com.xendit:xendit-android:4.2.6'
 ```
 
 Ivy:
 ```
-<dependency org='com.xendit' name='xendit-android' rev='4.2.5'>
+<dependency org='com.xendit' name='xendit-android' rev='4.2.6'>
   <artifact name='xendit-android' ext='pom' ></artifact>
 </dependency>
 ```
 
-For more information, visit https://central.sonatype.com/artifact/com.xendit/xendit-android/4.2.5/versions
+For more information, visit https://central.sonatype.com/artifact/com.xendit/xendit-android/4.2.6/versions
 
 **Note**:
 
