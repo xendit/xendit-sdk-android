@@ -76,31 +76,7 @@ jobs:
          ram-size: 4096M
          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
          script: |
-           ADB=$(command -v adb || echo "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platform-tools/adb")
-           echo "Waiting for emulator network connectivity to api.xendit.co..."
-           i=1
-           ready=0
-           while [ "$i" -le 30 ]; do
-             if "$ADB" shell "dumpsys connectivity" | grep -q "CONNECTED/CONNECTED"; then
-               if "$ADB" shell "command -v nc >/dev/null 2>&1"; then
-                 if "$ADB" shell "echo | nc -w 3 api.xendit.co 443 >/dev/null 2>&1"; then
-                   echo "Emulator reached api.xendit.co:443 on attempt $i."
-                   ready=1
-                   break
-                 fi
-               else
-                 echo "nc not available on emulator; active network is connected on attempt $i."
-                 ready=1
-                 break
-               fi
-             fi
-             sleep 2
-             i=$((i + 1))
-           done
-           if [ "$ready" -ne 1 ]; then
-             echo "WARNING: Timed out waiting for emulator connectivity to api.xendit.co:443"
-             "$ADB" shell "dumpsys connectivity" | head -n 40 || true
-           fi
+           sh .github/scripts/wait-for-emulator-network.sh
            ./gradlew :xendit-android:connectedCheck --stacktrace
 
      - name: Upload instrumentation test results on failure
