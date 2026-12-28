@@ -6,6 +6,7 @@ on:
 jobs:
  unit-test:
    runs-on: ubuntu-latest
+   timeout-minutes: 30
    steps:
      - uses: actions/checkout@v4
 
@@ -27,27 +28,6 @@ jobs:
      - name: Touch local properties
        run: touch local.properties
 
-     - name: AVD cache
-       uses: actions/cache@v4
-       id: avd-cache
-       with:
-         path: |
-           ~/.android/avd/*
-           ~/.android/adb*
-         key: avd-30
-
-     - name: create AVD and generate snapshot for caching
-       if: steps.avd-cache.outputs.cache-hit != 'true'
-       uses: reactivecircus/android-emulator-runner@v2
-       with:
-         api-level: 30
-         arch: x86_64
-         force-avd-creation: false
-         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-         disable-animations: false
-         ram-size: 4096M
-         script: echo "Generated AVD snapshot for caching."
-
      - name: Setup Gradle
        uses: gradle/gradle-build-action@v2
 
@@ -65,15 +45,27 @@ jobs:
        run: chmod +x gradlew
 
      - name: Run Instrumentation Test
+       timeout-minutes: 15
        uses: reactivecircus/android-emulator-runner@v2
        with:
          api-level: 30
          arch: x86_64
-         force-avd-creation: false
          disable-animations: true
          ram-size: 4096M
-         emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-         script: ./gradlew :xendit-android:connectedCheck --stacktrace
+         emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+         script: |
+           sh .github/scripts/wait-for-emulator-network.sh
+           ./gradlew :xendit-android:connectedCheck --stacktrace
+
+     - name: Upload instrumentation test results on failure
+       if: failure()
+       uses: actions/upload-artifact@v4
+       with:
+         name: android-test-results
+         path: |
+           xendit-android/build/outputs/androidTest-results/
+           xendit-android/build/reports/androidTests/
+         if-no-files-found: ignore
 
      - name: Add coverage to PR
        id: jacoco
