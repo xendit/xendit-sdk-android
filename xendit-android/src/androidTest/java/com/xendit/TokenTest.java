@@ -21,9 +21,8 @@ import com.xendit.Models.XenditError;
 import com.xendit.interceptor.Interceptor;
 import com.xendit.network.BaseRequest;
 import java.io.UnsupportedEncodingException;
-import java.util.concurrent.TimeUnit;
-import org.awaitility.Awaitility;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -43,13 +42,18 @@ public class TokenTest {
     public void setup() {
     }
 
-    public static Xendit createXendit(
+    @Rule
+    public final RateLimitRetryRule retryRule = new RateLimitRetryRule();
+
+    public Xendit createXendit(
         InterceptorTestCallback intercept
     ) {
+        retryRule.reset();
         Context appContext = InstrumentationRegistry.getInstrumentation().getContext();
         return new XenditImpl(appContext, PUBLISHABLE_KEY,
             new Interceptor<BaseRequest<?>>() {
                 @Override public void intercept(BaseRequest<?> interceptedMessage) {
+                    retryRule.beforeRequest();
                     // convert utf-8 bytes to string
                     String jsonBody = "";
                     try {
@@ -69,13 +73,14 @@ public class TokenTest {
                 }
             }, new Interceptor<Object>() {
             @Override public void intercept(Object interceptedMessage) {
-                intercept.interceptResponse(interceptedMessage);
+                retryRule.runInCallback(() -> intercept.interceptResponse(interceptedMessage));
             }
 
             @Override public void handleError(VolleyError error) {
-                System.out.println("Error " + error.getMessage() + " " + error.getCause());
-                intercept.interceptResponseFailed(error.getMessage());
-
+                retryRule.handleError(error, () -> {
+                    System.out.println("Error " + error.getMessage() + " " + error.getCause());
+                    intercept.interceptResponseFailed(error.getMessage());
+                });
             }
         });
     }
@@ -130,7 +135,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, true, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create token with invalid card expiry year
@@ -183,7 +188,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, true, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create token with invalid card number
@@ -236,7 +241,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, true, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create token with invalid card CVN
@@ -289,7 +294,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, true, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token without 3DS
@@ -345,7 +350,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, true, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with 3DS
@@ -401,7 +406,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, false, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with currency
@@ -458,7 +463,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, "10000", true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with unsupported currency
@@ -511,7 +516,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, "10000", true, "GBP", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with invalid currency
@@ -564,7 +569,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, "10000", true, "ZZZ", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token without cardData.CVN
@@ -618,7 +623,7 @@ public class TokenTest {
             });
         x.createSingleUseToken(card, 10000, true, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     //Create single use token with complete set of cardData object
@@ -684,7 +689,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with only one set of cardData object
@@ -748,7 +753,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with only one set of cardData object
@@ -812,7 +817,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     //Create single use token with only one set of cardData object
@@ -879,7 +884,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with complete set of cardData object
@@ -943,7 +948,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token without amount
@@ -1003,7 +1008,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, null, true, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with mid_label
@@ -1063,7 +1068,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, onBehalfOf,  null, null, "IDR", "RANDOM", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with billingDetails
@@ -1144,7 +1149,7 @@ public class TokenTest {
 
         x.createSingleUseToken(card, "10000", true, onBehalfOf, billingDetails, null, "IDR", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create multipe use token without CVN
@@ -1267,7 +1272,7 @@ public class TokenTest {
             });
         x.createMultipleUseToken(card, onBehalfOf, callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 
     // Create single use token with mid_label
@@ -1326,6 +1331,6 @@ public class TokenTest {
             });
         x.createMultipleUseToken(card, onBehalfOf, null, null, "RANDOM", callback);
 
-        Awaitility.await().atMost(10, TimeUnit.SECONDS).until(() -> done[0]);
+        retryRule.awaitDone(done);
     }
 }
